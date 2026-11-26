@@ -13,6 +13,7 @@ import { MAX, UPGRADES } from "./core/weapons.js";
 import { isMuted, playEvents, setMuted, sfx, tickMusic, unlock } from "./ui/audio.js";
 import { createPost } from "./ui/fx/post.js";
 import { banner, enhance } from "./ui/fx/ui.js";
+import { icon } from "./ui/icons.js";
 import { createRenderer } from "./ui/render.js";
 import { load, save } from "./ui/storage.js";
 
@@ -243,12 +244,16 @@ function resume() {
   last = performance.now();
 }
 
+function muteLabel() {
+  return `${icon(isMuted() ? "mute" : "volume")}<span>Âm thanh</span>`;
+}
+
 function toggleMute() {
   setMuted(!isMuted());
   save("muted", isMuted());
-  toast(isMuted() ? "ĐÃ TẮT TIẾNG" : "ĐÃ BẬT TIẾNG");
+  toast(isMuted() ? "Đã tắt tiếng" : "Đã bật tiếng");
   const b = document.querySelector("[data-act=mute]");
-  if (b) b.textContent = isMuted() ? "🔇 Âm thanh" : "🔊 Âm thanh";
+  if (b) b.innerHTML = muteLabel();
 }
 
 // ------------------------------------------------------------------ loop
@@ -303,12 +308,12 @@ function onEvents(ev) {
       case "stage-start": break;
       case "boss-start": bossWarning(e.name); break;
       case "nuke": post.flash("#fff7e0", 900, 0.9); break;
-      case "tank-die": post.flash("#ff5a2a", 400, 0.45); toast(game.lives > 0 ? `MẤT XE! CÒN ${game.lives}` : ""); break;
+      case "tank-die": post.flash("#ff5a2a", 400, 0.45); toast(game.lives > 0 ? `Mất xe · còn ${game.lives}` : ""); break;
       case "hurt": if (e.dmg > 12) post.flash("#ff2a1a", 160, 0.18); break;
-      case "boss-dead": post.flash("#fff", 600, 0.7); setTimeout(() => banner($("stage"), "TIÊU DIỆT!", game ? stageLabel() : "", 2600), 300); break;
+      case "boss-dead": post.flash("#fff", 600, 0.7); setTimeout(() => banner($("stage"), "Tiêu diệt", game ? stageLabel() : "", 2600), 300); break;
       case "part-die": post.flash("#ffd0a0", 120, 0.25); break;
       case "pickup": flashKit(e.item); break;
-      case "supply-in": toast("TRỰC THĂNG TIẾP TẾ"); break;
+      case "supply-in": toast("Trực thăng tiếp tế"); break;
       case "upgrade": screen = "upgrade"; setTimeout(showUpgrade, 200); break;
       case "win": setTimeout(() => showOver(true), 1400); screen = "over"; break;
       case "game-over": setTimeout(() => showOver(false), 300); screen = "over"; break;
@@ -317,13 +322,13 @@ function onEvents(ev) {
 }
 
 function stageLabel() {
-  return `MÀN ${game.stageIndex + 1}${game.loop ? ` · VÒNG ${game.loop + 1}` : ""} · ${game.stage.name}`;
+  return `Màn ${game.stageIndex + 1}${game.loop ? ` · vòng ${game.loop + 1}` : ""} · ${game.stage.name}`;
 }
 
 function bannerStage() {
   setTimeout(() => {
     if (!game) return;
-    banner($("stage"), game.stage.name, `MÀN ${game.stageIndex + 1}${game.loop ? ` · VÒNG ${game.loop + 1}` : ""}`, 2600);
+    banner($("stage"), game.stage.name, `Màn ${game.stageIndex + 1}${game.loop ? ` · vòng ${game.loop + 1}` : ""}`, 2600);
   }, 150);
 }
 
@@ -340,7 +345,7 @@ function bossWarning(name) {
     stage.append(el);
     setTimeout(() => el.remove(), 3300);
   }
-  banner(stage, name, "⚠ CẢNH BÁO · BOSS XUẤT HIỆN", 3000);
+  banner(stage, name, "Cảnh báo · boss xuất hiện", 3000);
   hud.classList.add("boss");
 }
 
@@ -380,16 +385,16 @@ function updateHud() {
   const g = game;
   if (!g) return;
   setText("hud-score", fmt(g.score));
-  const combo = g.combo >= 3 ? `COMBO ×${g.combo} · ${comboMultiplier(g.combo).toFixed(2)}` : "";
+  const combo = g.combo >= 3 ? `Combo ×${g.combo} · ${comboMultiplier(g.combo).toFixed(2)}` : "";
   if (hudCache.combo !== g.combo && g.combo >= 3) { const el = $("hud-combo"); el.classList.remove("bump"); void el.offsetWidth; el.classList.add("bump"); }
   hudCache.combo = g.combo;
   setText("hud-combo", combo);
-  setText("hud-stage", `MÀN ${g.stageIndex + 1} · ${g.stage.name.toUpperCase()}`);
+  setText("hud-stage", `Màn ${g.stageIndex + 1} · ${g.stage.name}`);
   const prog = Math.round(stageProgress(g) * 100);
   if (hudCache.prog !== prog) { hudCache.prog = prog; $("hud-progress").style.width = `${prog}%`; }
   const totalLives = DIFFICULTIES[g.difficulty].lives;
   setHtml("hud-lives", Array.from({ length: Math.max(totalLives, g.lives) }, (_, i) => `<i class="life-ico${i < g.lives ? "" : " lost"}"></i>`).join(""));
-  setHtml("hud-nukes", Array.from({ length: Math.max(3, g.tank.nukes) }, (_, i) => `<i class="nuke-ico${i < g.tank.nukes ? "" : " empty"}">☢</i>`).join(""));
+  setHtml("hud-nukes", Array.from({ length: Math.max(3, g.tank.nukes) }, (_, i) => `<i class="nuke-ico${i < g.tank.nukes ? "" : " empty"}">${icon("radiation", 14)}</i>`).join(""));
   setHtml("hud-shield", Array.from({ length: g.tank.shield }, () => `<i class="shield-ico"></i>`).join(""));
   const armor = Math.max(0, g.tank.armor / g.tank.maxArmor);
   const ap = Math.round(armor * 200) / 2;
@@ -415,7 +420,7 @@ function updateHud() {
   if (b && !b.entering) {
     bossEl.hidden = false;
     $("hud").classList.add("boss");
-    setText("hud-boss-name", b.def.name.toUpperCase());
+    setText("hud-boss-name", b.def.name);
     const f = b.hp / b.maxHp;
     setText("hud-boss-hp", `${Math.ceil(f * 100)}%`);
     const pct = `${(f * 100).toFixed(1)}%`;
@@ -426,7 +431,7 @@ function updateHud() {
     }
     const armored = b.parts.some((p) => p.alive && p.guard);
     bossEl.querySelector(".hud-boss-bar").classList.toggle("armored", armored);
-    setHtml("hud-boss-parts", b.parts.map((p) => `<span class="part-pip${p.alive ? "" : " dead"}">${esc(p.label)}</span>`).join("") + (armored ? `<span class="part-pip">🛡 GIÁP</span>` : ""));
+    setHtml("hud-boss-parts", b.parts.map((p) => `<span class="part-pip${p.alive ? "" : " dead"}">${esc(p.label)}</span>`).join("") + (armored ? `<span class="part-pip">${icon("shield", 12)} Giáp</span>` : ""));
   } else {
     bossEl.hidden = true;
     $("hud").classList.remove("boss");
@@ -492,19 +497,19 @@ function showTitle() {
   attract = makeAttract();
   const diffBtns = Object.entries(DIFFICULTIES).map(([k, d]) => `<button data-act="diff" data-v="${k}" aria-pressed="${k === difficulty}">${d.label}</button>`).join("");
   openModal(`
-    <p class="eyebrow">Chiến Dịch Phản Công</p>
+    <p class="eyebrow">Chiến dịch phản công</p>
     <h1>Thép <span>Lửa</span></h1>
-    <div class="sub">HEAVY ARMOR</div>
+    <div class="sub">Heavy Armor</div>
     <p class="lead">Một chiếc xe tăng, cả bầu trời đầy máy bay địch. Lái qua đồng lúa, đồi cát, vịnh đá và thành phố đêm — bắn hạ phi đội Quạ Sắt và bốn pháo đài bay khổng lồ.</p>
-    <div class="seg-label">ĐỘ KHÓ</div>
+    <div class="seg-label">Độ khó</div>
     <div class="seg" role="group" aria-label="Độ khó">${diffBtns}</div>
     <div class="stack">
-      <button class="fx-go big" data-act="campaign">▶ Chiến Dịch</button>
-      <button data-act="endless">∞ Sinh Tồn — chơi vòng lặp, địch mạnh dần</button>
+      <button class="fx-go big" data-act="campaign">Chiến dịch</button>
+      <button data-act="endless">Sinh tồn — chơi vòng lặp, địch mạnh dần</button>
       <div class="mini">
         <button data-act="howto">Hướng dẫn</button>
         <button data-act="scores">Bảng điểm</button>
-        <button data-act="mute">${isMuted() ? "🔇" : "🔊"} Âm thanh</button>
+        <button data-act="mute">${muteLabel()}</button>
       </div>
     </div>
     <div class="title-foot">Vẽ hoàn toàn bằng code · không ảnh · không file âm thanh</div>
@@ -522,9 +527,9 @@ function showHowto() {
       <div class="k"><kbd>X</kbd></div><div>Bom hạt nhân: xóa sạch bầu trời, gây sát thương lớn lên boss</div>
       <div class="k"><kbd>P</kbd><kbd>M</kbd></div><div>Tạm dừng · bật/tắt âm thanh</div>
     </div>
-    <p>Bắn hạ bom và tên lửa trước khi chúng chạm đất. Lính dù đáp xuống sẽ bắn vào xe — cán qua chúng! Trực thăng tiếp tế thả thùng hàng: lái tới để nhặt.</p>
+    <p>Bắn hạ bom và tên lửa trước khi chúng chạm đất. Lính dù đáp xuống sẽ bắn vào xe — cán qua chúng. Trực thăng tiếp tế thả thùng hàng: lái tới để nhặt.</p>
     <div class="items">${items}</div>
-    <p>Boss có các bộ phận bảo vệ: khi còn tháp pháo, thân boss được bọc giáp và chỉ nhận 35% sát thương. Phá bộ phận trước!</p>
+    <p>Boss có các bộ phận bảo vệ: khi còn tháp pháo, thân boss được bọc giáp và chỉ nhận 35% sát thương. Phá bộ phận trước.</p>
     <div class="row"><button class="fx-go" data-act="title">Đã hiểu</button></div>
   `);
 }
@@ -542,9 +547,9 @@ function showPause() {
     <h2>Tạm dừng</h2>
     <p>${esc(stageLabel())} · ${fmt(game.score)} điểm</p>
     <div class="stack">
-      <button class="fx-go" data-act="resume">▶ Tiếp tục</button>
-      <button data-act="restart">↻ Chơi lại từ đầu</button>
-      <div class="mini"><button data-act="mute">${isMuted() ? "🔇" : "🔊"} Âm thanh</button><button data-act="quit">Về màn hình chính</button></div>
+      <button class="fx-go" data-act="resume">Tiếp tục</button>
+      <button data-act="restart">Chơi lại từ đầu</button>
+      <div class="mini"><button data-act="mute">${muteLabel()}</button><button data-act="quit">Về màn hình chính</button></div>
     </div>
   `);
 }
@@ -555,10 +560,10 @@ function showUpgrade() {
   const lvl = (id) => {
     const map = { spread: ["gun", MAX.gun], rapid: ["rapid", MAX.rapid], homing: ["homing", MAX.homing], laser: ["laser", MAX.laser], flak: ["flak", MAX.flak], shield: null, nuke: null };
     const m = map[id];
-    if (m) return `CẤP ${g.kit[m[0]]} → ${g.kit[m[0]] + 1}`;
-    if (id === "shield") return `${g.tank.shield} → ${g.tank.shield + 1} KHIÊN`;
-    if (id === "nuke") return `${g.tank.nukes} → ${g.tank.nukes + 1} BOM`;
-    if (id === "armor") return `${g.tank.maxArmor} → ${g.tank.maxArmor + 25} GIÁP`;
+    if (m) return `Cấp ${g.kit[m[0]]} → ${g.kit[m[0]] + 1}`;
+    if (id === "shield") return `${g.tank.shield} → ${g.tank.shield + 1} khiên`;
+    if (id === "nuke") return `${g.tank.nukes} → ${g.tank.nukes + 1} bom`;
+    if (id === "armor") return `${g.tank.maxArmor} → ${g.tank.maxArmor + 25} giáp`;
     return "";
   };
   const offers = g.offers.map((id) => {
@@ -569,11 +574,11 @@ function showUpgrade() {
     <p class="eyebrow">Hoàn thành · ${esc(g.stage.name)}</p>
     <div class="rank">${r.rank}</div>
     <div class="stats">
-      <div class="stat"><b>${r.kills}</b><span>HẠ GỤC</span></div>
-      <div class="stat"><b>${r.damage}</b><span>GIÁP MẤT</span></div>
-      <div class="stat"><b>+${fmt(r.bonus)}</b><span>THƯỞNG</span></div>
+      <div class="stat"><b>${r.kills}</b><span>Hạ gục</span></div>
+      <div class="stat"><b>${r.damage}</b><span>Giáp mất</span></div>
+      <div class="stat"><b>+${fmt(r.bonus)}</b><span>Thưởng</span></div>
     </div>
-    <h2>Xưởng Sửa Chữa</h2>
+    <h2>Xưởng sửa chữa</h2>
     <p>Chọn một nâng cấp trước khi vào màn tiếp theo. Giáp được hồi 35%.</p>
     <div class="offers">${offers}</div>
   `, { fx: { tagline: ".eyebrow" } });
@@ -597,15 +602,15 @@ function showOver(won) {
   const ranks = g.stageRanks.map((r) => r.rank).join(" · ") || "—";
   openModal(`
     <p class="eyebrow">${won ? "Chiến dịch hoàn thành" : "Xe tăng bị phá hủy"}</p>
-    <h2>${won ? "CHIẾN THẮNG!" : "HẾT XE TĂNG"}</h2>
+    <h2>${won ? "Chiến thắng" : "Hết xe tăng"}</h2>
     <div class="stats">
-      <div class="stat"><b>${fmt(g.score)}</b><span>ĐIỂM</span></div>
-      <div class="stat"><b>${g.kills}</b><span>HẠ GỤC</span></div>
-      <div class="stat"><b>${g.bestCombo}</b><span>COMBO</span></div>
+      <div class="stat"><b>${fmt(g.score)}</b><span>Điểm</span></div>
+      <div class="stat"><b>${g.kills}</b><span>Hạ gục</span></div>
+      <div class="stat"><b>${g.bestCombo}</b><span>Combo tốt nhất</span></div>
     </div>
     <p>Xếp hạng từng màn: <b>${esc(ranks)}</b></p>
-    ${ok ? `<p>Điểm vào bảng xếp hạng! Nhập 3 chữ cái:</p><div class="initials"><input id="initials" maxlength="3" autocomplete="off" value="${esc(load("initials", ""))}" aria-label="Tên viết tắt"><button class="fx-go" data-act="save">Lưu</button></div>` : scoresTable()}
-    <div class="row"><button class="${ok ? "" : "fx-go"}" data-act="restart">↻ Chơi lại</button><button data-act="title">Màn hình chính</button></div>
+    ${ok ? `<p>Điểm vào bảng xếp hạng. Nhập 3 chữ cái:</p><div class="initials"><input id="initials" maxlength="3" autocomplete="off" value="${esc(load("initials", ""))}" aria-label="Tên viết tắt"><button class="fx-go" data-act="save">Lưu</button></div>` : scoresTable()}
+    <div class="row"><button class="${ok ? "" : "fx-go"}" data-act="restart">Chơi lại</button><button data-act="title">Màn hình chính</button></div>
   `, { fx: { tagline: ".eyebrow" } });
   if (ok) {
     const input = $("initials");
@@ -622,7 +627,7 @@ function saveScore() {
   scores = res.scores;
   save("scores", scores);
   pendingScore = null;
-  openModal(`<h2>Bảng điểm</h2>${scoresTable(res.place)}<div class="row"><button class="fx-go" data-act="restart">↻ Chơi lại</button><button data-act="title">Màn hình chính</button></div>`);
+  openModal(`<h2>Bảng điểm</h2>${scoresTable(res.place)}<div class="row"><button class="fx-go" data-act="restart">Chơi lại</button><button data-act="title">Màn hình chính</button></div>`);
 }
 
 // ------------------------------------------------------------------ boot

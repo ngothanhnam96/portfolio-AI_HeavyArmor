@@ -58,11 +58,11 @@ and one rapid-fire level.
 
 | | Mouse + keyboard | Keyboard only | Phone |
 |-|------------------|---------------|-------|
-| Drive | A / D | A / D | ◀ ▶ |
+| Drive | A / D | A / D | arrow buttons |
 | Aim | mouse | ← → (↑ straight up) | drag on the right side |
 | Fire | hold left button | Space / J | touch and hold |
-| Nuke | right button / X | X / K | ☢ |
-| Pause / sound | P or Esc / M | P / M | ❚❚ |
+| Nuke | right button / X | X / K | nuke button |
+| Pause / sound | P or Esc / M | P / M | pause button |
 
 ## Run it
 

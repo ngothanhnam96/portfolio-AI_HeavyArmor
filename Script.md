@@ -40,7 +40,7 @@ A script for showing the game to a customer, live or as a screen recording. It r
 
 ### Scene 2: Roll out (0:20 – 0:50)
 
-**Action:** pick **Dễ**, press **▶ Chiến Dịch**. The banner "Đồng Lúa Bình Minh" sweeps in.
+**Action:** pick **Dễ**, press **Chiến dịch**. The banner "Đồng Lúa Bình Minh" sweeps in.
 
 > "Four battlefields across Vietnam: rice terraces at dawn, white dunes, a karst bay at sunset
 > and a neon city at night. Each one is a layered landscape that scrolls as the column advances."
@@ -92,7 +92,7 @@ the antenna.
 
 ### Scene 5: Phone and close (2:30 – 3:00)
 
-**On screen:** the phone: ◀ ▶ buttons, drag to aim and fire, the ☢ button.
+**On screen:** the phone: left and right arrow buttons, drag to aim and fire, the nuke button.
 
 > "On a phone you drive with your left thumb and aim and fire by dragging with your right."
 
