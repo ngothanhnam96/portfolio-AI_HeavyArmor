@@ -84,6 +84,43 @@ html, body {
 }
 .hud[hidden] { display: none; }
 .hud > * { position: absolute; }
+
+/* The HUD reads over live gameplay, and gameplay goes bright: the stage-2 sky
+   is #2f86c9 with a white sun at (230, 90), and post.flash() lays 55% white
+   over the whole field. The readouts had only `text-shadow: 0 2px 0`, which is
+   an offset shadow and not an outline, so it does not survive either. Measured
+   on the gold score: 2.75:1 on the stage-2 sky, 1.42:1 on the sun and 1.23:1
+   mid-flash — against a 3:1 bar for text this size. The 12px labels were 2.02:1.
+
+   So the band behind the text gets the same plate the stage chip already uses
+   (0.72). It sits at z-index -1 inside .hud, which still puts it above the
+   flash layer at z-index 3 while staying under every readout. Full strength
+   runs through the text zone and only then fades — a gradient that fades from
+   the edge is nearly gone by the time it reaches the numbers, which would look
+   like a fix without being one.
+
+   With it: score 6.24:1 on the sun and 8.10:1 mid-flash, labels 4.59:1 and
+   5.96:1. The text-shadows stay, so those figures are a floor. */
+.hud::before, .hud::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.hud::before {
+  top: 0;
+  height: 120px;
+  border-radius: 14px 14px 0 0;
+  background: linear-gradient(to bottom, rgba(6, 3, 2, 0.72) 0, rgba(6, 3, 2, 0.72) 76px, rgba(6, 3, 2, 0) 100%);
+}
+.hud::after {
+  bottom: 0;
+  height: 96px;
+  border-radius: 0 0 14px 14px;
+  background: linear-gradient(to top, rgba(6, 3, 2, 0.72) 0, rgba(6, 3, 2, 0.72) 56px, rgba(6, 3, 2, 0) 100%);
+}
 .hud-top {
   left: var(--hud-l, 0); right: var(--hud-r, 0); top: var(--hud-t, 0);
   display: grid; grid-template-columns: 1fr auto 1fr; align-items: start; gap: 10px;
@@ -225,6 +262,9 @@ html, body {
   color: var(--ink); touch-action: none;
 }
 .touch-btn.active { background: rgba(255, 138, 42, 0.5); border-color: var(--hot); }
+/* These are real <button>s, so a tablet with a keyboard or switch control tabs
+   through them. Every other control in the game has a focus ring; these did not. */
+.touch-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .touch-btn.nuke { position: absolute; right: 16px; bottom: 70px; width: 56px; height: 56px; color: #ffcf3a; }
 .touch-btn.pause { position: absolute; right: 16px; top: 72px; width: 44px; height: 44px; }
 
@@ -336,4 +376,35 @@ button .ico { flex: none; color: var(--muted); }
   .hud-boss-parts { display: none; }
   .hud-bottom { padding: 0 10px 6px; }
   .touch-move { bottom: 46px; }
+}
+
+/* ------------------------------------------------------- reduced motion */
+
+/* fx.css carries a prefers-reduced-motion block, but it only names its own
+   fx- classes (.fx-panel, .fx-banner, .fx-grain). The seven animations
+   declared in this file were never covered, and two of them never stop:
+   `crit` flashes the armour bar at 2Hz for as long as armour is low, and
+   `warnSlide` scrolls the boss hazard stripes indefinitely. 2Hz is below
+   WCAG 2.3.1's 3Hz flash threshold, so it is not a seizure risk — but an
+   indefinite flash with no way to turn it off is exactly what this query is
+   for.
+
+   Nothing here depends on an animation's end state: `bump` and `kitFlash`
+   return to neutral, `bossIn` and `rankIn` fill to the element's natural
+   resting style, and .warning-bars is removed by a timer in main.js. So
+   switching them off changes how it feels and not what it says. The armour
+   bar still turns #e5483a when critical; it simply stops pulsing.
+
+   .warning-bars keeps warnFade and loses only warnSlide, because a fade is
+   not motion and the warning should still arrive and leave. */
+@media (prefers-reduced-motion: reduce) {
+  .hud-combo.bump,
+  .kit.flash,
+  .hud-boss,
+  .rank,
+  .armor-bar.crit i {
+    animation: none !important;
+  }
+  .warning-bars { animation: warnFade 3.2s ease both !important; }
+  .kit, .toast { transition: none !important; }
 }
