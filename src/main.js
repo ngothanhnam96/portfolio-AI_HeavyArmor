@@ -263,9 +263,11 @@ function frame(now) {
   last = now;
   const g = screen === "title" ? attract : game;
   const running = screen === "title" || screen === "play";
+  // A boss breaking up slows both the battle and its debris.
+  const pace = running && g ? renderer.timeScale(dt) : 1;
 
   if (running && g) {
-    acc += dt;
+    acc += dt * pace;
     let n = 0;
     while (acc >= DT && n < 12) {
       const input = screen === "title" ? g.botFn(g) : autopilot ? autopilot(g) : playerInput();
@@ -282,8 +284,8 @@ function frame(now) {
   }
   if (g) {
     stageLook();
-    renderer.update(dt, g, running);
-    renderer.render(g, { reticle: reticle() });
+    renderer.update(dt * pace, g, running);
+    renderer.render(g, { reticle: reticle(), calls: screen === "play" });
     post.frame();
   }
   if (screen === "play" || screen === "pause" || screen === "upgrade") updateHud();
@@ -640,6 +642,7 @@ if (params.has("debug")) {
     set game(v) { game = v; },
     get attract() { return attract; },
     start: (i = 0) => startPlay(i),
+    renderer,
     clear: () => game && debugClear(game),
     autopilot: (on = true) => { autopilot = on ? createBot() : null; },
     step: (n = 1, input = {}) => { for (let i = 0; i < n; i++) renderer.onEvents(step(game, input), game); },

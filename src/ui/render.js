@@ -31,6 +31,7 @@ export function createRenderer(canvas) {
   let roll = 0;
   let time = 0;
   let nukeT = 0;
+  let slow = 0, breakup = null, callout = null, calledAt = 0;
   let nukeX = 0;
   let muzzle = 0;
   let muzzleLaser = 0;
@@ -64,8 +65,9 @@ export function createRenderer(canvas) {
 
   function explode(x, y, size = 1, opts = {}) {
     const n = reduced ? 0.4 : 1;
-    add({ k: "flash", x, y, r: 60 * size, life: 0.18, t: 0 });
-    lights.push({ x, y, r: 160 * size, life: 0.35, t: 0, c: "255,170,80" });
+    const glow = opts.glow ?? 1;
+    add({ k: "flash", x, y, r: 60 * size * glow, life: 0.18, t: 0 });
+    lights.push({ x, y, r: 160 * size * glow, life: 0.35, t: 0, c: "255,170,80" });
     add({ k: "ring", x, y, r: 6, grow: 260 * size, life: 0.45, t: 0, w: 3 * size });
     for (let i = 0; i < 12 * size * n; i++) {
       const a = Math.random() * TAU;
@@ -141,6 +143,12 @@ export function createRenderer(canvas) {
         case "kill": {
           const big = e.big ? 1.6 : 1;
           explode(e.x, e.y, big * 0.9);
+          // Every fifth kill of a running combo is called out over the tank.
+          if (g.combo >= 5 && g.combo % 5 === 0 && g.combo !== calledAt) {
+            calledAt = g.combo;
+            callout = { n: g.combo, t: 0 };
+            add({ k: "ring", x: g.tank.x, y: GROUND_Y - 24, r: 30, grow: 420, life: 0.5, t: 0, w: 4, c: "255,190,90" });
+          } else if (g.combo < 5) calledAt = 0;
           if (e.how !== "nuke" || e.big) {
             wrecks.push({ kind: e.kind, x: e.x, y: e.y, vx: (e.vx || 0) * 0.6, vy: Math.min(60, (e.vy || 0)) - 40, dir: e.dir || 1, rot: 0, vr: (e.dir || 1) * rnd(0.6, 1.6), t: 0, id: Math.random() * 99, big: e.big });
           }
@@ -196,9 +204,11 @@ export function createRenderer(canvas) {
           break;
         case "boss-boom": explode(e.x, e.y, rnd(1, 1.8)); break;
         case "boss-dead":
-          for (let i = 0; i < 6; i++) explode(e.x + rnd(-140, 140), e.y + rnd(-40, 40), 2);
-          lights.push({ x: e.x, y: e.y, r: 700, life: 1.2, t: 0, c: "255,220,160" });
+          for (let i = 0; i < 6; i++) explode(e.x + rnd(-140, 140), e.y + rnd(-40, 40), 2, { glow: 0.45 });
+          lights.push({ x: e.x, y: e.y, r: 420, life: 0.8, t: 0, c: "255,190,110" });
           shake = 30;
+          // The fortress comes apart in slow motion with light bursting out of it.
+          if (!reduced) { slow = 1.4; breakup = { x: e.x, y: e.y, t: 0 }; }
           break;
         case "nuke":
           nukeT = 1.6;
@@ -241,6 +251,8 @@ export function createRenderer(canvas) {
     muzzle = Math.max(0, muzzle - dt * 14);
     muzzleLaser = Math.max(0, muzzleLaser - dt * 8);
     if (nukeT > 0) nukeT -= dt;
+    if (breakup && (breakup.t += dt) > 2.2) breakup = null;
+    if (callout && (callout.t += dt) > 1.3) callout = null;
 
     for (const p of parts) {
       p.t += dt;
@@ -414,6 +426,7 @@ export function createRenderer(canvas) {
     for (const h of g.hostile) drawHostile(ctx, h, time);
 
     // ---- particles
+    if (breakup) drawBreakup();
     drawParticles();
 
     // ---- ground light from explosions
@@ -430,6 +443,8 @@ export function createRenderer(canvas) {
       }
       ctx.restore();
     }
+
+    if (callout && view.calls) drawCallout();
 
     // ---- aim reticle
     if (view.reticle && !t.dead) {
@@ -596,7 +611,68 @@ export function createRenderer(canvas) {
     ctx.restore();
   }
 
+  /** Turning rays out of a dying boss. */
+  function drawBreakup() {
+    const k = breakup.t / 2.2;
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    ctx.translate(breakup.x, breakup.y);
+    ctx.rotate(breakup.t * 0.6);
+    const reach = 260 + breakup.t * 220;
+    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, reach);
+    g.addColorStop(0, "rgba(255,244,200,.8)");
+    g.addColorStop(0.4, "rgba(255,160,60,.3)");
+    g.addColorStop(1, "rgba(255,90,30,0)");
+    ctx.fillStyle = g;
+    ctx.globalAlpha = Math.max(0, Math.min(1, breakup.t * 6) * (1 - k));
+    ctx.beginPath();
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * TAU;
+      ctx.moveTo(0, 0);
+      ctx.arc(0, 0, reach, a, a + (i % 2 ? 0.1 : 0.22));
+      ctx.closePath();
+    }
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawCallout() {
+    const k = callout.t / 1.3;
+    const punch = 1 + Math.max(0, 0.18 - callout.t) * 3;
+    ctx.save();
+    ctx.translate(W / 2, 170);
+    ctx.scale(punch, punch);
+    ctx.globalAlpha = k > 0.7 ? Math.max(0, (1 - k) / 0.3) : 1;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.lineJoin = "round";
+    ctx.strokeStyle = "rgba(40,12,4,.9)";
+    ctx.lineWidth = 7;
+    ctx.font = "900 46px system-ui, sans-serif";
+    ctx.strokeText(`× ${callout.n}`, 0, 0);
+    ctx.fillStyle = "#ffd84a";
+    ctx.fillText(`× ${callout.n}`, 0, 0);
+    ctx.font = "700 18px system-ui, sans-serif";
+    ctx.lineWidth = 5;
+    const word = callout.n >= 20 ? "Thép không gì cản" : callout.n >= 10 ? "Bầu trời rực lửa" : "Liên hoàn";
+    ctx.strokeText(word, 0, 34);
+    ctx.fillStyle = "#fff3d0";
+    ctx.fillText(word, 0, 34);
+    ctx.restore();
+  }
+
+  /** How fast the battle clock runs: slow while a boss breaks up. */
+  function timeScale(dt) {
+    if (slow <= 0) return 1;
+    slow -= dt;
+    return 0.3;
+  }
+
   function clear() {
+    slow = 0;
+    breakup = null;
+    callout = null;
+    calledAt = 0;
     parts.length = 0;
     wrecks.length = 0;
     floaters.length = 0;
@@ -611,6 +687,7 @@ export function createRenderer(canvas) {
     render,
     update,
     onEvents,
+    timeScale,
     clear,
     prewarm: (id) => backdrop(id),
     setReduced(v) { reduced = v; },

@@ -68,3 +68,9 @@ spill, vignette, grain and screen flashes. Shake and particle counts drop with r
 Clouds are single shaded cumulus shapes (flat belly, lit crown) instead of rows of soft balls.
 The karst pillars have a warm flank, a cool flank, rain-cut streaks, scrub and a forested crown.
 The dunes cast lee shadows and grow marram grass.
+
+## The fight lands
+
+- **Combo callouts.** Every fifth chained kill stamps `× N` and a Vietnamese shout over the battlefield. It is drawn after the explosion lights so it never washes out.
+- **Boss break-up.** When a fortress dies the battle clock drops to 30% for about 1.4 s while turning rays burst out of the wreck. Its flashes are kept small so the slow motion shows debris, not a white screen.
+- **Reduced motion** skips the slow motion and the rays.
