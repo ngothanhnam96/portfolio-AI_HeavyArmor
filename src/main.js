@@ -15,6 +15,7 @@ import { createPost } from "./ui/fx/post.js";
 import { banner, enhance } from "./ui/fx/ui.js";
 import { icon } from "./ui/icons.js";
 import { createRenderer } from "./ui/render.js";
+import { settle } from "./ui/result.js";
 import { load, save } from "./ui/storage.js";
 
 const $ = (id) => document.getElementById(id);
@@ -601,19 +602,23 @@ function showOver(won) {
   const g = game;
   const ok = qualifies(scores, g.score);
   pendingScore = ok ? { score: g.score, stage: g.stage.id } : null;
-  const ranks = g.stageRanks.map((r) => r.rank).join(" · ") || "—";
+  const medals = g.stageRanks.map((r, i) => `<div class="medal" style="--i:${i + 3}"><b>${esc(r.rank)}</b><span>${esc(stageById(r.stage)?.name ?? "")}</span></div>`).join("");
   openModal(`
-    <p class="eyebrow">${won ? "Chiến dịch hoàn thành" : "Xe tăng bị phá hủy"}</p>
-    <h2>${won ? "Chiến thắng" : "Hết xe tăng"}</h2>
-    <div class="stats">
-      <div class="stat"><b>${fmt(g.score)}</b><span>Điểm</span></div>
-      <div class="stat"><b>${g.kills}</b><span>Hạ gục</span></div>
-      <div class="stat"><b>${g.bestCombo}</b><span>Combo tốt nhất</span></div>
+    <canvas class="cast" aria-hidden="true"></canvas>
+    <div class="end">
+      <p class="eyebrow">${won ? "Chiến dịch hoàn thành" : "Xe tăng bị phá hủy"}</p>
+      <h2>${won ? "Chiến thắng" : "Hết xe tăng"}</h2>
     </div>
-    <p>Xếp hạng từng màn: <b>${esc(ranks)}</b></p>
+    <div class="stats rise">
+      <div class="stat" style="--i:0"><b data-count="${g.score}">${fmt(g.score)}</b><span>Điểm</span></div>
+      <div class="stat" style="--i:1"><b data-count="${g.kills}">${g.kills}</b><span>Hạ gục</span></div>
+      <div class="stat" style="--i:2"><b data-count="${g.bestCombo}">${g.bestCombo}</b><span>Combo tốt nhất</span></div>
+    </div>
+    ${medals ? `<div class="medals" aria-label="Xếp hạng từng màn">${medals}</div>` : ""}
     ${ok ? `<p>Điểm vào bảng xếp hạng. Nhập 3 chữ cái:</p><div class="initials"><input id="initials" maxlength="3" autocomplete="off" value="${esc(load("initials", ""))}" aria-label="Tên viết tắt"><button class="fx-go" data-act="save">Lưu</button></div>` : scoresTable()}
     <div class="row"><button class="${ok ? "" : "fx-go"}" data-act="restart">Chơi lại</button><button data-act="title">Màn hình chính</button></div>
   `, { fx: { tagline: ".eyebrow" } });
+  settle(modal, body, { win: won, kit: g.kit });
   if (ok) {
     const input = $("initials");
     input.focus();

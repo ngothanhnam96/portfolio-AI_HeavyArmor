@@ -407,3 +407,25 @@ button .ico { flex: none; color: var(--muted); }
   .warning-bars { animation: warnFade 3.2s ease both !important; }
   .kit, .toast { transition: none !important; }
 }
+
+/* --------------------------------------------------------------- end card */
+
+.cast { display: block; width: 320px; max-width: 100%; height: auto; aspect-ratio: 320 / 120; margin: 0 auto 4px; }
+.end { text-align: center; }
+.stats.rise .stat, .medal { animation: rise 0.45s var(--ease) both; animation-delay: calc(var(--i) * 0.22s); }
+@keyframes rise { from { opacity: 0; transform: translateY(12px); } }
+.medals { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
+.medal { flex: 1; max-width: 128px; text-align: center; padding: 8px 4px; border-radius: 12px; border: 1px solid var(--fx-line); background: rgba(0, 0, 0, 0.3); }
+.medal b { display: block; font-size: 32px; line-height: 1.1; color: var(--gold); animation: rankIn 0.4s var(--ease) both; animation-delay: calc(var(--i) * 0.22s + 0.2s); }
+.medal span { font-size: 12px; color: var(--muted); }
+.shower { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
+.shower i { position: absolute; top: -12px; width: 7px; height: 11px; border-radius: 2px; background: #ffd84a; animation: fall linear both; }
+.shower i:nth-child(3n) { background: #ff8a2a; }
+.shower i:nth-child(3n + 1) { background: #fff3d0; }
+@keyframes fall { to { transform: translate(var(--drift), calc(100vh + 24px)) rotate(540deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .stats.rise .stat, .medal, .medal b { animation: none; }
+}
+@media (max-height: 640px) {
+  .cast { width: 220px; }
+}
