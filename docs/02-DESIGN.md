@@ -62,3 +62,9 @@ road, entities, additive shots, particles (fire, smoke, sparks, debris that boun
 flashes, dust), falling wrecks trailing smoke that explode on impact, ground light from
 explosions, floaters, low-armour vignette, nuke whiteout. The fx kit adds bloom, light
 spill, vignette, grain and screen flashes. Shake and particle counts drop with reduced motion.
+
+## Weight in the backdrops
+
+Clouds are single shaded cumulus shapes (flat belly, lit crown) instead of rows of soft balls.
+The karst pillars have a warm flank, a cool flank, rain-cut streaks, scrub and a forested crown.
+The dunes cast lee shadows and grow marram grass.

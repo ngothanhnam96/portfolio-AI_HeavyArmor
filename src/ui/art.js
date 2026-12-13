@@ -1359,23 +1359,45 @@ export function buildBackdrop(id, W, H, groundY) {
   };
 }
 
+/** A cumulus: one shaded silhouette with a flat belly, lit from above, faded at the base. */
 function cloud(c, x, y, s, th, r) {
-  const base = th.night ? "rgba(60,70,120,.35)" : th === THEMES.karst ? "rgba(255,170,150,.5)" : "rgba(255,255,255,.75)";
-  const shadow = th.night ? "rgba(20,24,50,.3)" : th === THEMES.karst ? "rgba(120,60,110,.4)" : "rgba(170,180,210,.45)";
-  const puffs = 5 + ((r() * 4) | 0);
-  for (let i = 0; i < puffs; i++) {
-    const px = x + (i - puffs / 2) * 22 * s + r() * 10;
-    const py = y + Math.sin(i) * 6 * s;
-    const pr = (16 + r() * 18) * s;
-    const gr = c.createRadialGradient(px, py - pr * 0.3, pr * 0.2, px, py, pr);
-    gr.addColorStop(0, base);
-    gr.addColorStop(0.7, shadow);
-    gr.addColorStop(1, "rgba(0,0,0,0)");
-    c.fillStyle = gr;
-    c.beginPath();
-    c.arc(px, py, pr, 0, TAU);
-    c.fill();
+  const [lit, shadow, alpha] = th.night ? ["120,134,190", "26,30,64", 0.55]
+    : th === THEMES.karst ? ["255,190,150", "112,54,112", 0.8]
+    : ["255,250,238", "146,158,196", 0.85];
+  const W = Math.ceil(300 * s), H = Math.ceil(150 * s);
+  const sprite = typeof OffscreenCanvas === "function" ? new OffscreenCanvas(W, H) : Object.assign(document.createElement("canvas"), { width: W, height: H });
+  const g = sprite.getContext("2d");
+  g.scale(s, s);
+  const puffs = [];
+  const n = 9 + ((r() * 4) | 0);
+  for (let i = 0; i < n; i++) {
+    const k = i / (n - 1);
+    const size = 14 + Math.sin(k * Math.PI) * 34 * (0.55 + r() * 0.6);
+    puffs.push({ x: 55 + k * 190 + (r() - 0.5) * 18, y: 104 - size * (0.4 + r() * 0.35), r: size });
   }
+  g.fillStyle = `rgb(${shadow})`;
+  g.beginPath();
+  for (const p of puffs) { g.moveTo(p.x + p.r, p.y); g.arc(p.x, p.y, p.r, 0, TAU); }
+  g.fill();
+  g.globalCompositeOperation = "source-atop";
+  for (const p of puffs) {
+    const gr = g.createRadialGradient(p.x - p.r * 0.2, p.y - p.r * 0.45, 0, p.x, p.y - p.r * 0.2, p.r * 1.1);
+    gr.addColorStop(0, `rgba(${lit},1)`);
+    gr.addColorStop(0.55, `rgba(${lit},.6)`);
+    gr.addColorStop(1, `rgba(${lit},0)`);
+    g.fillStyle = gr;
+    g.fillRect(p.x - p.r * 1.3, p.y - p.r * 1.4, p.r * 2.6, p.r * 2.6);
+  }
+  g.globalCompositeOperation = "destination-out";
+  const fade = g.createLinearGradient(0, 92, 0, 126);
+  fade.addColorStop(0, "rgba(0,0,0,0)");
+  fade.addColorStop(1, "rgba(0,0,0,.95)");
+  g.fillStyle = fade;
+  g.fillRect(0, 92, 300, 60);
+  c.save();
+  c.globalAlpha = alpha;
+  c.drawImage(sprite, x - W / 2, y - H * 0.55);
+  c.restore();
 }
 
 /** A smooth ridge line across the tile that wraps seamlessly (sum of whole-period sines). */
@@ -1525,7 +1547,36 @@ function paintDunes(far, mid, near, gy, th, r) {
   mid.beginPath();
   for (let x = 0; x <= TILE; x += 6) { if (x === 0) mid.moveTo(x, yAt(x)); else mid.lineTo(x, yAt(x)); }
   mid.stroke();
+  // shadowed lee faces falling away from each crest
+  mid.save();
+  ridge(mid, gy - 70, 0, "rgba(0,0,0,0)", () => 0, [1], gy, false);
+  for (let x = 20; x < TILE; x += 190) {
+    const sx = x + r() * 90, top = yAt(sx);
+    const lee = mid.createLinearGradient(sx, top, sx + 90, gy);
+    lee.addColorStop(0, "rgba(150,80,30,.38)");
+    lee.addColorStop(1, "rgba(150,80,30,0)");
+    mid.fillStyle = lee;
+    mid.beginPath();
+    mid.moveTo(sx, top + 2);
+    mid.quadraticCurveTo(sx + 26, top + 34, sx + 6, gy);
+    mid.lineTo(sx + 130, gy);
+    mid.quadraticCurveTo(sx + 70, top + 30, sx, top + 2);
+    mid.fill();
+  }
+  mid.restore();
   ridge(near, gy - 26, 18, th.near, r, [3, 5, 8], gy);
+  // clumps of marram grass
+  near.lineWidth = 1.4;
+  for (let i = 0; i < 44; i++) {
+    const x = r() * TILE, y = gy - 6 - r() * 18;
+    near.strokeStyle = r() > 0.5 ? "#8a8a3a" : "#6f7430";
+    for (let k = -4; k <= 4; k++) {
+      near.beginPath();
+      near.moveTo(x + k, y);
+      near.quadraticCurveTo(x + k * 2.2, y - 9, x + k * 3.4 + 3, y - 13 + Math.abs(k) * 1.6);
+      near.stroke();
+    }
+  }
   for (let i = 0; i < 10; i++) {
     const x = r() * TILE;
     for (const ox of [0, -TILE, TILE]) palm(near, x + ox, gy - 24, 60 + r() * 40, r);
@@ -1607,15 +1658,48 @@ function karstRow(c, base, n, wMin, hMax, color, r, rim) {
       c.closePath();
       c.fillStyle = color;
       c.fill();
-      // sunlit rim on the left edge and vegetation tufts on top
+      // limestone: a sun-warmed left flank, a cool right one and rain-cut streaks
+      c.save();
+      c.clip();
+      const flank = c.createLinearGradient(cx - w * 0.55, 0, cx + w * 0.55, 0);
+      flank.addColorStop(0, "rgba(255,170,120,.3)");
+      flank.addColorStop(0.45, "rgba(255,170,120,0)");
+      flank.addColorStop(1, "rgba(20,8,40,.38)");
+      c.fillStyle = flank;
+      c.fillRect(cx - w, base - h * 1.1, w * 2, h * 1.2);
+      c.lineCap = "round";
+      for (let k = 0; k < 9; k++) {
+        const sx = cx - w * 0.42 + ((k * 0.618 + i * 0.37) % 1) * w * 0.84;
+        const sy = base - h * (0.88 - ((k * 0.29) % 0.55));
+        c.strokeStyle = k % 3 ? "rgba(30,10,45,.22)" : "rgba(255,190,150,.16)";
+        c.lineWidth = 2 + (k % 3) * 1.6;
+        c.beginPath();
+        c.moveTo(sx, sy);
+        c.quadraticCurveTo(sx + 4, sy + h * 0.14, sx - 2, sy + h * (0.2 + (k % 4) * 0.06));
+        c.stroke();
+      }
+      // scrub clinging to ledges
+      c.fillStyle = "rgba(24,46,38,.45)";
+      for (let k = 0; k < 14; k++) {
+        const bx = cx - w * 0.4 + ((k * 0.73 + i * 0.21) % 1) * w * 0.8;
+        ellipse(c, bx, base - h * (0.2 + ((k * 0.41) % 0.62)), 4 + (k % 3) * 2, 2.5 + (k % 2) * 1.5);
+        c.fill();
+      }
+      c.restore();
+      // forested crown
+      c.fillStyle = "rgba(24,44,36,.8)";
+      for (let k = 0; k < 11; k++) {
+        const px = cx - w * 0.34 + k * w * 0.064;
+        ellipse(c, px, base - h + 3 + Math.abs(k - 4) * 1.8 + (k % 2) * 3, 5 + (k % 3) * 2, 4 + (k % 2) * 2);
+        c.fill();
+      }
+      // sunlit rim on the left edge
       c.strokeStyle = rim;
       c.lineWidth = 2;
       c.beginPath();
       c.moveTo(cx - w / 2, base);
       c.bezierCurveTo(cx - w * 0.6, base - h * 0.5, cx - w * 0.45, base - h, cx - w * 0.1, base - h);
       c.stroke();
-      c.fillStyle = "rgba(20,40,30,.35)";
-      for (let k = 0; k < 4; k++) { ellipse(c, cx - w * 0.2 + k * w * 0.12, base - h + 4 + (k % 2) * 3, 8, 4); c.fill(); }
     }
   }
 }
