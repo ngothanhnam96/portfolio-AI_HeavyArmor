@@ -1,4 +1,18 @@
-# 🔥 Thép Lửa — Heavy Armor
+<p align="center">
+  <img src="docs/banner.svg" alt="Thép Lửa" width="100%">
+</p>
+
+<p align="center">
+  <b>Drive a tank across four stages of hand-painted landscapes. Aim with the mouse, swap shells, drop nukes.</b>
+</p>
+
+<p align="center">
+  <img alt="dependencies" src="https://img.shields.io/badge/dependencies-0-3f9a2f?style=flat-square"> <img alt="tests" src="https://img.shields.io/badge/tests-37%20passing-3f9a2f?style=flat-square"> <img alt="stages" src="https://img.shields.io/badge/stages-4-d83a2a?style=flat-square"> <img alt="JavaScript" src="https://img.shields.io/badge/JavaScript-ES%20modules-f6c445?style=flat-square">
+</p>
+
+<p align="center">
+  <img src="docs/screens/play1.png" alt="Đồi Cát Trắng" width="88%">
+</p>
 
 An arcade tank-versus-air shooter for the browser. You drive a single heavy tank along the
 road and fight off the Iron Crow air wing: fighters, dive bombers, gunship helicopters,
@@ -11,6 +25,22 @@ parallax landscapes, explosions and wrecks are drawn in code on a canvas; every 
 synthesised with WebAudio.
 
 **Live:** https://ngothanhnam96.github.io/portfolio-AI_HeavyArmor/ (once GitHub Pages is on)
+
+## Screenshots
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screens/title.png" alt="Title screen"><br><b>Title screen</b><br><sub>Four stages and five weapons.</sub></td>
+    <td width="50%"><img src="docs/screens/play0.png" alt="Đồng Lúa Bình Minh"><br><b>Đồng Lúa Bình Minh</b><br><sub>Rice fields under a rising sun.</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screens/play1.png" alt="Đồi Cát Trắng"><br><b>Đồi Cát Trắng</b><br><sub>Dunes by the sea, with helicopters overhead.</sub></td>
+    <td width="50%"><img src="docs/screens/play2.png" alt="Vịnh Đá Hoàng Hôn"><br><b>Vịnh Đá Hoàng Hôn</b><br><sub>Limestone karst bay at sunset.</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screens/play3.png" alt="Thành Phố Đêm"><br><b>Thành Phố Đêm</b><br><sub>A neon city night with signs in Vietnamese.</sub></td>
+  </tr>
+</table>
 
 ## Battlefields
 
